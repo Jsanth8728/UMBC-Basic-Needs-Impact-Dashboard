@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import "./LoginPage.css";
+import { loginRequest } from "../utils/loginRequest.js";
 
 export default function LoginPage({ onLogIn }) {
   const [userId, setUserId] = useState("");
@@ -18,23 +19,7 @@ export default function LoginPage({ onLogIn }) {
     setLoading(true);
 
     try {
-      const response = await fetch("/api/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          user_id: userId,
-          password: password,
-        }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        setError(data.detail || "Login failed.");
-        return;
-      }
+      const data = await loginRequest(userId, password);
 
       // Save authentication information
       localStorage.setItem("access_token", data.access_token);
@@ -46,7 +31,7 @@ export default function LoginPage({ onLogIn }) {
 
     } catch (error) {
       console.error("Login error:", error);
-      setError("Unable to connect to the server.");
+      setError(error.message || "Login failed. Please try again.");
     } finally {
       setLoading(false);
     }

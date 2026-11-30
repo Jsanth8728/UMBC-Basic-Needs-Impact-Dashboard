@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { fetchDashboard, formatMeasure, selectDashboard } from "../utils/dashboardData.js";
 import MonthPicker from "../components/MonthPicker.js";
 import DepartmentComparison from "../components/DepartmentComparison.js";
+import StudentStories from "../components/StudentStories.js";
 import "./DashboardOverview.css";
 
 const empty = { configured: false, departments: [], measures: [], records: [], stories: [] };
@@ -24,6 +25,7 @@ function Trend({ months, values, measure }) {
 export default function DashboardOverview() {
   const [remote, setRemote] = useState(empty);
   const [status, setStatus] = useState("loading");
+  const [errorMessage, setErrorMessage] = useState("");
   const [reload, setReload] = useState(0);
   const [department, setDepartment] = useState("all");
   const [start, setStart] = useState("");
@@ -33,7 +35,8 @@ export default function DashboardOverview() {
     const controller = new AbortController();
     setStatus("loading");
     const timeout = setTimeout(() => { setStatus("error"); controller.abort(); }, 15000);
-    fetchDashboard(controller.signal).then(data => { if (!controller.signal.aborted) { setRemote(data); setStatus("ready"); } }).catch(error => { if (error.name !== "AbortError") setStatus("error"); }).finally(() => clearTimeout(timeout));
+    setErrorMessage("");
+    fetchDashboard(controller.signal).then(data => { if (!controller.signal.aborted) { setRemote(data); setStatus("ready"); } }).catch(error => { if (error.name !== "AbortError") { setErrorMessage(error.message); setStatus("error"); } }).finally(() => clearTimeout(timeout));
     return () => { clearTimeout(timeout); controller.abort(); };
   }, [reload]);
   const data = status === "ready" ? remote : empty;
@@ -49,8 +52,10 @@ export default function DashboardOverview() {
   const ready = status === "ready";
   const message = !ready ? (status === "loading" ? "Loading dashboard…" : "Unable to load dashboard.") : "No data for this selection.";
   return <div className="impact-dashboard" aria-busy={status === "loading"}>
-    <div className="dashboard-heading"><div><p className="dashboard-eyebrow">UMBC · BASIC NEEDS</p><h1>Impact dashboard</h1></div></div>
+    <div className="dashboard-heading"><h1>Impact dashboard</h1></div>
     <div className="dashboard-filters"><label>Overview department<select value={department} onChange={e => setDepartment(e.target.value)}><option value="all">All departments</option>{data.departments.map(d => <option value={d.id} key={d.id}>{d.name}</option>)}</select></label><MonthPicker label="From" value={start} max={end || undefined} onChange={setStart}/><MonthPicker label="Through" value={end} min={start || undefined} onChange={setEnd}/><button type="button" className="dashboard-reset" onClick={reset}>Reset</button><button type="button" className="dashboard-button refresh-button" disabled={status === "loading"} onClick={() => setReload(v => v+1)}>Refresh</button></div>
+    {status === "error" && <p className="dashboard-error" role="alert">{errorMessage || "Unable to load dashboard. Please try Refresh."}</p>}
+    {ready && !data.records.length && !data.stories.length && <p role="status">No dashboard data yet. Import a supported spreadsheet from Import / Export.</p>}
     {invalidRange && <p className="dashboard-error" role="alert">Choose an end month on or after the start month.</p>}
     <section className="dashboard-stats" aria-label="Summary measures">{cards.map(card => {
       const hasData = view.records.some(row => row.measureId === card.id);
@@ -59,6 +64,6 @@ export default function DashboardOverview() {
     <div className="dashboard-charts"><section className="dashboard-panel"><div className="dashboard-panel-heading"><div><h2>{measure ? `${measure.label} over time` : "Trends"}</h2></div>{measure && <label className="measure-control"><span className="dashboard-sr-only">Chart measure</span><select value={measure.id} onChange={e => setMeasureId(e.target.value)}>{data.measures.map(item => <option value={item.id} key={item.id}>{item.label}</option>)}</select></label>}</div>{months.length && !invalidRange ? <Trend months={months} values={values} measure={measure}/> : <div className="dashboard-empty"><span className="empty-chart-icon" aria-hidden="true">▥</span><p>{invalidRange ? "Check the selected dates." : message}</p></div>}</section>
     <section className="dashboard-panel"><div className="dashboard-panel-heading"><div><h2>{measure ? `${measure.label} by department` : "By department"}</h2></div></div><div className="dashboard-departments">{measureRecords.length && !invalidRange ? view.departments.filter(d => measureRecords.some(row => row.departmentId === d.id)).map((d,i) => { const value = measureRecords.filter(row => row.departmentId === d.id).reduce((sum,row) => sum + row.value,0); return <div className="department-row" key={d.id}><div><span><i className={`department-dot color-${i%3}`}/>{d.name}</span><strong>{formatMeasure(value,measure)}</strong></div><div className="department-track"><div className={`color-${i%3}`} style={{width:`${total ? value/total*100 : 0}%`}}/></div></div>; }) : <p className="distribution-empty">No departmental records.</p>}</div></section></div>
     <DepartmentComparison data={data} start={start} end={end}/>
-    <section className="dashboard-panel stories-panel"><div className="dashboard-panel-heading"><div><h2>Student stories</h2></div></div><div className="dashboard-stories">{view.stories.length && !invalidRange ? view.stories.map(story => <figure key={story.id}><span className="story-quote-mark" aria-hidden="true">“</span><blockquote>{story.quote}</blockquote><figcaption><strong>{story.attribution}</strong><span>{data.departments.find(d => d.id === story.departmentId)?.name} · {monthLabel(story.month)}</span></figcaption></figure>) : <p className="stories-empty">No stories.</p>}</div></section>
+    <StudentStories stories={invalidRange ? [] : view.stories} departments={data.departments} emptyMessage={invalidRange ? "Check the selected dates." : ready ? "No stories." : message}/>
   </div>;
 }

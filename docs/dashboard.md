@@ -3,9 +3,76 @@
 The dashboard requests `GET /api/dashboard` on load and on Refresh. Vite proxies `/api` to localhost:8000 during development;
 the existing Nginx configuration proxies it to the backend in Docker.
 
-The backend currently returns `configured: false` and empty arrays. No database
-schema or migration is assumed. The dashboard displays only API results.
+The authenticated backend reads original spreadsheet bytes from PostgreSQL's
+existing `files` table and returns `configured: true`. Stories are stored in the
+`student_stories` table. Startup creates this table in existing databases and
+backfills supported stories from saved spreadsheets. No re-upload is needed.
 Missing records are not treated as real zeroes.
+
+## Spreadsheet mapping
+
+CSV UTF-8, XLS, and XLSX use the first populated row of each sheet as headers.
+Headers are trimmed and case insensitive. Include `department` and either
+`report_month` (`YYYY-MM`) for monthly totals or `event_date` (`YYYY-MM-DD`)
+for event rows. Excel date cells also work. Supported additive metric columns:
+
+| Column | Display unit |
+| --- | --- |
+| `service_visits` | visits |
+| `food_distributed_lb` | lb |
+| `volunteer_hours` | hours |
+| `meal_vouchers_issued` | vouchers |
+| `emergency_grants_usd` | USD |
+| `attendance_count` | attendances |
+
+The metric CSVs in `demo-data` use these formats. Unknown columns never appear
+in the dashboard. Blank metric cells are
+unreported; explicit zeroes are reported. Negative, nonfinite, and invalid metric
+values are rejected before upload. Duplicate monthly metrics or event IDs within
+a workbook are rejected. Event rows are summed into monthly totals within a file.
+Event attendance and service visits remain separate measures.
+
+Newest upload wins per exact department name, month, and metric across files;
+filename ascending breaks timestamp ties. Older files can still supply other
+months or metrics. Event files must contain a complete monthly snapshot for each
+reported metric, rather than incremental batches. This prevents uploading another
+version from doubling totals. Use consistent department spelling across sources.
+The API includes source diagnostics; the dashboard does not display source files.
+Unrelated files remain available for download/export and contribute no metrics.
+Invalid legacy files are skipped without hiding valid sources.
+
+Returning Home after an upload remounts and fetches the dashboard; Refresh fetches
+again. The frontend sends the login bearer token. Access currently matches the
+file API: all current approved accounts can read all saved files and aggregates.
+There is no department-specific access model in the existing file storage.
+
+## Student stories
+
+Upload a story CSV with `student_name,story_date,department,quote` headers.
+Each nonblank quote requires a name, a valid full date (`YYYY-MM-DD`), and a
+department. Blank quotes are skipped. Headers are case insensitive; spaces and
+hyphens are treated as underscores. Aliases: `name`/`story_name`, `date`,
+`story_department`, and `story_quote`/`student_story`/`student_stories`.
+`event_date` can also provide the date in event files.
+
+Stories can be included as columns alongside metrics, in a separate Excel
+worksheet, or in a separate CSV section introduced by a standalone
+`Student stories` row followed by story headers. CSV sections can have different
+column counts, but rows within each section must match that section's header.
+See `demo-data/student_stories.csv` and `demo-data/metrics_with_stories.csv`.
+
+Uploads save the source file and story records in one transaction. Startup runs
+`backend/migrations/001_student_stories.sql` and backfills existing saved stories
+idempotently. Names, dates, departments, and quotes are queryable columns in
+`student_stories`, linked to the original filename. Identical story content is
+deduplicated across uploads and displayed newest story date first. Importing
+a populated story publishes it to signed-in dashboard users without a separate
+approval step. Names are displayed exactly as imported.
+
+The dashboard shows the quote, name, department, and full date on a horizontal
+row of cards. Swipe, scroll, use the previous/next buttons, or focus the row and
+use keyboard scrolling. Department and inclusive month filters apply to stories,
+including departments with stories and no numeric metrics.
 
 ## Response contract
 
@@ -30,7 +97,7 @@ return departments and aggregates the current user is authorized to compare.
   "departments": [{ "id": "example", "name": "Example office" }],
   "measures": [{ "id": "visits", "label": "Service visits", "unit": "visits" }],
   "records": [{ "departmentId": "example", "month": "2026-10", "measureId": "visits", "value": 120 }],
-  "stories": [{ "id": "story-1", "departmentId": "example", "month": "2026-10", "quote": "Approved text", "attribution": "Anonymous student", "approved": true }]
+  "stories": [{ "id": "story-1", "departmentId": "example", "month": "2026-10", "date": "2026-10-23", "quote": "The support helped me focus on classes.", "attribution": "Alex Example" }]
 }
 ```
 
@@ -46,11 +113,10 @@ Records must represent additive monthly aggregates. Do not send overlapping
 totals, student-level rows, or non-additive distinct-student counts. Deduplication
 and source mapping belong in the backend after departmental formats are approved.
 
-Before connecting actual data, implement authentication and department permissions
-on the server, query only authorized aggregates, and return only approved,
-consented, de-identified stories with approved display attributions. Client filters
-and the client approval check do not provide access control. This pass implements
-story display; authoring, approval, and account administration remain future work.
+The endpoint enforces existing account authentication, approval, and expiry checks.
+Department-specific restrictions require a future file ownership/permissions model;
+client filters do not provide access control. Uploaded stories follow the same
+authenticated account access as metrics and files.
 
 ## References reviewed
 

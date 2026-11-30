@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { loadFile, downloadBlob } from "../utils/fileTransfer.js";
 
 export default function ExportPanel({ history }) {
   const files = history.filter(({ status }) => status === "good");
@@ -6,30 +7,25 @@ export default function ExportPanel({ history }) {
   const [format, setFormat] = useState("csv");
   const [exporting, setExporting] = useState(false);
   const [message, setMessage] = useState("");
-  const combined = selectedId === "all";
-  const selected = combined ? null : files.find(({ id }) => id === selectedId) || files[0];
+  const [error, setError] = useState(false);
+  const selected = files.find(({ id }) => id === selectedId) || files[0];
 
   async function exportFile(event) {
     event.preventDefault();
     if (!selected || exporting) return;
     setExporting(true);
     setMessage("");
+    setError(false);
     try {
       const [{ convertSpreadsheet }, buffer] = await Promise.all([
-        import("../utils/spreadsheetExport.js"), selected.file.arrayBuffer(),
+        import("../utils/spreadsheetExport.js"), loadFile(selected).then(file => file.arrayBuffer()),
       ]);
       const result = convertSpreadsheet(buffer, selected.file.name.split(".").pop().toLowerCase(), format);
-      const url = URL.createObjectURL(new Blob([result.bytes], { type: result.mime }));
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = selected.file.name.replace(/\.[^.]+$/, "") + "." + format;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      downloadBlob(new Blob([result.bytes], { type: result.mime }), selected.file.name.replace(/\.[^.]+$/, "") + "." + format);
       setMessage("Download started.");
-    } catch {
-      setMessage("Export failed. Please try again.");
+    } catch (error) {
+      setError(true);
+      setMessage(error.message || "Export failed. Please try again.");
     } finally {
       setExporting(false);
     }
@@ -39,23 +35,22 @@ export default function ExportPanel({ history }) {
     <form className="transfer-workspace export-workspace" onSubmit={exportFile}>
       <div className="export-controls">
         <label>File
-          <select value={combined ? "all" : selected?.id || ""} disabled={exporting}
+          <select aria-label="File to export" value={selected?.id || ""} disabled={exporting}
             onChange={(event) => { setSelectedId(event.target.value); setMessage(""); }}>
             {!files.length && <option value="">Confirm an import first</option>}
-            <option value="all">All data (combined file)</option>
             {files.map(({ id, file }) => <option key={id} value={id}>{file.name}</option>)}
           </select>
         </label>
         <label>Format
-          <select value={format} disabled={exporting} onChange={(event) => { setFormat(event.target.value); setMessage(""); }}>
+          <select aria-label="Export format" value={format} disabled={exporting} onChange={(event) => { setFormat(event.target.value); setMessage(""); }}>
             <option value="csv">CSV (.csv)</option>
             <option value="xlsx">Excel (.xlsx)</option>
           </select>
         </label>
         <button className="import-button" type="submit" disabled={!selected || exporting}>{exporting ? "Exporting..." : "Export"}</button>
       </div>
-      <p className="import-file-hint">{combined ? "Combined export is not available yet." : format === "csv" ? "CSV exports the first sheet." : "Excel exports all sheets."}</p>
-      <p className="import-file-status" role="status">{message}</p>
+      <p className="import-file-hint">{format === "csv" ? "CSV exports the first sheet. Choose Excel to include all sheets." : "Excel exports all sheets."}</p>
+      <p className={`import-file-status ${error ? "transfer-error" : ""}`} role={error ? "alert" : "status"}>{message}</p>
     </form>
   );
 }
