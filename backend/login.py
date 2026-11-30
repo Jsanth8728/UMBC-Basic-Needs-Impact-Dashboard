@@ -52,29 +52,27 @@ def login(credentials: LoginRequest):
         # checks the email first
         result = db.getData("account", "email", login_input)
 
-        # Existing database volumes may predate the optional username column.
-        account_columns = {column.name for column in db.cursor.description}
+        # checks the username if the email was not found
+        if not result:
+            result = db.getData("account", "username", login_input)
 
-        # Check campus IDs before optional usernames so older volumes still work.
+        # checks the student_id if the username was not found
         if not result:
             result = db.getData("account", "student_id", login_input)
-
-        if not result and "username" in account_columns:
-            result = db.getData("account", "username", login_input)
 
         # checks if the account exists
         if not result:
             raise HTTPException(status_code=401, detail="Invalid username or password.")
 
         # gets the account information from the returned tuple
-        account = dict(zip((column.name for column in db.cursor.description), result[0]))
+        account = result[0]
 
         # gets the account attributes
-        user_id = account["student_id"]
-        stored_password = account["passwords"]
-        role = account["acc_role"]
-        approved = account["approved"]
-        expire_date = account["expire_date"]
+        user_id = account[0]
+        stored_password = account[5]
+        role = account[6]
+        approved = account[14]
+        expire_date = account[15]
 
         # checks if the account has been approved
         if approved != "approved":
@@ -135,7 +133,6 @@ def get_current_user(creds: HTTPAuthorizationCredentials = Depends(bearer_scheme
 
     try:
         result = db.getData("account", "student_id", payload.get("sub"))
-        account = dict(zip((column.name for column in db.cursor.description), result[0])) if result else None
 
     finally:
         db.close()
@@ -144,15 +141,12 @@ def get_current_user(creds: HTTPAuthorizationCredentials = Depends(bearer_scheme
     if not result:
         raise HTTPException(status_code=401, detail="Invalid or expired token.")
 
-    expire_date = account["expire_date"]
+    expire_date = result[0][15]
 
     # checks if the account has expired since the token was created
     if expire_date <= datetime.now(timezone.utc):
         raise HTTPException(status_code=403, detail="Account has expired.")
 
-    if account["approved"] != "approved":
-        raise HTTPException(status_code=403, detail="Account has not been approved.")
-    payload["role"] = account["acc_role"]
     return payload
 
 

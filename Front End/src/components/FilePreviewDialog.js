@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-export default function FilePreviewDialog({ preview, saving, onCancel, onConfirm }) {
+export default function FilePreviewDialog({ preview, onCancel, onConfirm }) {
   const dialogRef = useRef(null);
   const [sheetIndex, setSheetIndex] = useState(() => Math.max(0, preview.sheets.findIndex((sheet) => sheet.rows.length)));
   const sheet = preview.sheets[sheetIndex];
@@ -38,9 +38,9 @@ export default function FilePreviewDialog({ preview, saving, onCancel, onConfirm
         </table>
       </div>
       <div className="preview-actions">
-        <button className="history-download" type="button" autoFocus disabled={saving} onClick={onCancel}>Cancel</button>
+        <button className="history-download" type="button" autoFocus onClick={onCancel}>Cancel</button>
         <button className="import-button" type="button"
-          disabled={saving || !preview.sheets.some(item => item.rows.some(row => row.cells.some(value => value.trim())))} onClick={onConfirm}>{saving ? "Saving..." : "Confirm import"}</button>
+          disabled={!sheet.rows.some((row) => row.cells.some((value) => value.trim()))} onClick={onConfirm}>Looks good</button>
       </div>
     </dialog>
   );

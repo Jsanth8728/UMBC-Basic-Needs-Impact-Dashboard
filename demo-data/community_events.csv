@@ -1,7 +1,0 @@
-event_id,event_date,department,event_name,attendance_count,food_distributed_lb,volunteer_hours
-DEMO-001,2026-09-04,Demo Community Service,Welcome Resource Fair,120,185.5,24
-DEMO-002,2026-09-18,Demo Community Service,Campus Pantry Collection,64,210.0,32
-DEMO-003,2026-10-02,Demo Community Service,"Community Lunch, Fall Edition",88,155.0,18
-DEMO-004,2026-10-16,Demo Community Service,Resource Workshop,45,0,12
-DEMO-005,2026-11-06,Demo Community Service,Autumn Food Drive,105,440.5,46
-DEMO-006,2026-11-20,Demo Community Service,Student Support Pop-Up,72,195.0,22

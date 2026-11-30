@@ -32,6 +32,10 @@
   padding: 28px 32px;
 }
 
+.transfer-heading .page-eyebrow {
+  color: var(--umbc-gold);
+}
+
 .transfer-layout {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -92,8 +96,6 @@
   font-size: 13px;
   overflow-wrap: anywhere;
 }
-
-.transfer-error { color: #a21919; font-weight: 600; }
 
 .import-file-status:empty {
   display: none;
