@@ -1,6 +1,8 @@
 ﻿import marylandFlag from "../assets/images/maryland-flag-header.jpg";
 import { useEffect, useRef, useState } from "react";
 import FilePreviewDialog from "../components/FilePreviewDialog.js";
+import ExportPanel from "../components/ExportPanel.js";
+import { fileRequest, loadFile, downloadBlob } from "../utils/fileTransfer.js";
 import "./ImportExportPage.css";
 
 const historyDateFormat = new Intl.DateTimeFormat(undefined, {
@@ -8,40 +10,70 @@ const historyDateFormat = new Intl.DateTimeFormat(undefined, {
   hour: "numeric", minute: "2-digit", second: "2-digit", timeZoneName: "short",
 });
 
-function downloadOriginal(file) {
-  const url = URL.createObjectURL(file);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = file.name;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 export default function ImportExportPage({ history, onHistoryChange }) {
   const fileInputRef = useRef(null);
   const [fileMessage, setFileMessage] = useState("");
   const [preview, setPreview] = useState(null);
   const [reading, setReading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [fileError, setFileError] = useState(false);
+  const [historyMessage, setHistoryMessage] = useState("");
   const selectionVersion = useRef(0);
 
   useEffect(() => () => { selectionVersion.current++; }, []);
+
+  useEffect(() => {
+    let active = true;
+    fileRequest().then(response => response.json()).then(entries => {
+      if (active) onHistoryChange(entries.map(entry => ({ ...entry, file: { name: entry.name } })));
+    }).catch(error => { if (active) setHistoryMessage(error.message); });
+    return () => { active = false; };
+  }, [onHistoryChange]);
+
+  async function confirmImport() {
+    if (saving) return;
+    setSaving(true);
+    setFileError(false);
+    try {
+      const body = new FormData();
+      body.append("file", preview.file);
+      const entry = await (await fileRequest("", { method: "POST", body })).json();
+      onHistoryChange(previous => [{ ...entry, file: preview.file }, ...previous.filter(item => item.id !== entry.id)]);
+      setFileMessage(`Imported ${preview.file.name} successfully. ${entry.dashboardRecords > 0 || entry.dashboardStories > 0
+        ? `${entry.dashboardRecords || 0} metrics and ${entry.dashboardStories || 0} student stories imported. Return Home to view them.`
+        : "File saved for export. No supported metrics or student stories were found."}`);
+      setPreview(null);
+    } catch (error) {
+      setFileError(true);
+      setFileMessage(error.message);
+      setPreview(null);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function downloadOriginal(entry) {
+    setHistoryMessage("");
+    try { downloadBlob(await loadFile(entry), entry.file.name); }
+    catch (error) { setHistoryMessage(error.message); }
+  }
 
   async function selectFile(event) {
     const file = event.target.files[0];
     event.target.value = "";
     if (!file) return;
+    setFileError(true);
     if (!/\.(csv|xlsx?)$/i.test(file.name)) {
       setFileMessage("Choose a CSV or Excel file.");
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
-      setFileMessage("Choose a file under 10 MB.");
+      setFileMessage("Choose a file no larger than 10 MB.");
       return;
     }
     const version = ++selectionVersion.current;
     setReading(true);
+    setFileError(false);
     setFileMessage("Preparing preview...");
     try {
       const [{ createSpreadsheetPreview }, buffer] = await Promise.all([
@@ -51,8 +83,11 @@ export default function ImportExportPage({ history, onHistoryChange }) {
       if (version !== selectionVersion.current) return;
       setPreview({ file, sheets });
       setFileMessage("");
-    } catch {
-      if (version === selectionVersion.current) setFileMessage("Unable to preview this file. Check its format and try again.");
+    } catch (error) {
+      if (version === selectionVersion.current) {
+        setFileError(true);
+        setFileMessage(error.message || "Unable to read this file. Check its format and try again.");
+      }
     } finally {
       if (version === selectionVersion.current) setReading(false);
     }
@@ -63,7 +98,6 @@ export default function ImportExportPage({ history, onHistoryChange }) {
       <div className="transfer-heading">
         <img className="transfer-flag" src={marylandFlag} alt="" />
         <div className="transfer-heading-text">
-          <p className="page-eyebrow">UMBC Basic Needs</p>
           <h1>Import / Export</h1>
         </div>
       </div>
@@ -74,37 +108,31 @@ export default function ImportExportPage({ history, onHistoryChange }) {
           <div className="transfer-workspace import-workspace">
             <button className="import-button" type="button" aria-describedby="import-file-types"
               disabled={reading} onClick={() => fileInputRef.current?.click()}>Import file</button>
-            <p id="import-file-types" className="import-file-hint">CSV or Excel</p>
+            <p id="import-file-types" className="import-file-hint">CSV or Excel · Up to 10 MB</p>
             <input ref={fileInputRef} type="file" hidden accept=".csv,.xls,.xlsx"
               aria-label="Choose CSV or Excel file" onChange={selectFile} />
-            <p className="import-file-status" role="status">{fileMessage}</p>
+            <p className={`import-file-status ${fileError ? "transfer-error" : ""}`} role={fileError ? "alert" : "status"}>{fileMessage}</p>
           </div>
         </section>
 
         <section className="transfer-card" aria-labelledby="export-title">
           <h2 id="export-title">Export data</h2>
-          <div className="transfer-workspace">
-            {/* Add the export interface and connect its data handling here. */}
-          </div>
+          <ExportPanel history={history} />
         </section>
       </div>
 
-      {preview && <FilePreviewDialog preview={preview} onCancel={() => setPreview(null)} onConfirm={() => {
-        onHistoryChange((previous) => [{ id: crypto.randomUUID(), addedAt: new Date().toISOString(), file: preview.file }, ...previous]);
-        setFileMessage(preview.file.name);
-        // Connect the confirmed file to import processing here.
-        setPreview(null);
-      }} />}
+      {preview && <FilePreviewDialog preview={preview} saving={saving}
+        onCancel={() => { if (!saving) setPreview(null); }} onConfirm={confirmImport} />}
 
       <section className="transfer-card file-history" aria-labelledby="history-title">
         <h2 id="history-title">File history</h2>
+        <p className="import-file-status transfer-error" role="alert">{historyMessage}</p>
         <div className="history-table-scroll" role="region" aria-label="File history" tabIndex={0}>
           <table className="history-table">
             <thead>
               <tr>
                 <th scope="col">Added</th>
                 <th scope="col">File name</th>
-                <th scope="col">User</th>
                 <th scope="col">Format</th>
                 <th scope="col">Download</th>
                 <th scope="col">Status</th>
@@ -112,17 +140,19 @@ export default function ImportExportPage({ history, onHistoryChange }) {
             </thead>
             <tbody>
               {history.length === 0 ? (
-                <tr><td colSpan={6} className="history-empty">No files added yet.</td></tr>
-              ) : history.map(({ id, addedAt, file }) => (
+                <tr><td colSpan={5} className="history-empty">No files added yet.</td></tr>
+              ) : history.map((entry) => {
+                const { id, addedAt, file } = entry;
+                return (
                 <tr key={id}>
-                  <td><time dateTime={addedAt}>{historyDateFormat.format(new Date(addedAt))}</time></td>
+                  <td>{addedAt ? <time dateTime={addedAt}>{historyDateFormat.format(new Date(addedAt))}</time> : "Unknown"}</td>
                   <th scope="row" className="history-filename">{file.name}</th>
                   <td><span className="history-format">{file.name.split(".").pop().toUpperCase()}</span></td>
                   <td><button className="history-download" type="button"
-                    aria-label={`Download ${file.name}`} onClick={() => downloadOriginal(file)}>Download</button></td>
+                    aria-label={`Download ${file.name}`} onClick={() => downloadOriginal(entry)}>Download</button></td>
                   <td>Completed</td>
                 </tr>
-              ))}
+              ); })}
             </tbody>
           </table>
         </div>

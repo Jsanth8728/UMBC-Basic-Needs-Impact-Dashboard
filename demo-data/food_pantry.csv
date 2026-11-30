@@ -1,0 +1,16 @@
+report_month,department,service_visits,food_distributed_lb,volunteer_hours,notes
+2026-07,Demo Food Pantry,110,540.5,42,Summer distribution
+2026-08,Demo Food Pantry,146,690.0,56,Welcome week
+2026-09,Demo Food Pantry,188,825.5,68,Fall semester
+2026-10,Demo Food Pantry,203,910.0,74,"Food drive, including canned goods"
+2026-11,Demo Food Pantry,224,1040.5,83,November distribution
+2026-07,Demo Student Support,64,180.0,20,Summer grocery assistance
+2026-08,Demo Student Support,91,265.5,29,Welcome week grocery assistance
+2026-09,Demo Student Support,126,350.0,38,Fall grocery assistance
+2026-10,Demo Student Support,139,405.5,44,Midsemester grocery assistance
+2026-11,Demo Student Support,151,430.0,47,November grocery assistance
+2026-07,Demo Community Service,38,150.0,30,Summer outreach
+2026-08,Demo Community Service,52,225.0,41,Welcome week outreach
+2026-09,Demo Community Service,73,310.0,55,Fall outreach
+2026-10,Demo Community Service,86,365.0,63,Community food drive
+2026-11,Demo Community Service,97,410.0,70,November outreach

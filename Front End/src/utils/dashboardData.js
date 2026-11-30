@@ -8,14 +8,21 @@ export function validateDashboard(data) {
   const departments = new Set(data.departments.map(item => item.id));
   const measures = new Set(data.measures.map(item => item.id));
   const month = value => typeof value === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
+  const storyDate = row => typeof row.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(row.date) &&
+    Number.isFinite(Date.parse(`${row.date}T00:00:00Z`)) && new Date(`${row.date}T00:00:00Z`).toISOString().slice(0, 10) === row.date && row.date.slice(0, 7) === row.month;
   if (data.records.some(row => !departments.has(row.departmentId) || !measures.has(row.measureId) || !month(row.month) || !Number.isFinite(row.value) || row.value < 0) ||
-      data.stories.some(row => typeof row.id !== "string" || !departments.has(row.departmentId) || !month(row.month) || typeof row.quote !== "string" || typeof row.attribution !== "string" || typeof row.approved !== "boolean")) throw new Error("Invalid dashboard records.");
+      !uniqueIds(data.stories) || data.stories.some(row => !departments.has(row.departmentId) || !month(row.month) || !storyDate(row) || typeof row.quote !== "string" || !row.quote.trim() || typeof row.attribution !== "string" || !row.attribution.trim())) throw new Error("Invalid dashboard records.");
   return data;
 }
 
 export async function fetchDashboard(signal) {
-  const response = await fetch("/api/dashboard", { signal, credentials: "same-origin", headers: { Accept: "application/json" } });
-  if (!response.ok) throw new Error("Dashboard unavailable.");
+  const response = await fetch("/api/dashboard", { signal, credentials: "same-origin", headers: {
+    Accept: "application/json", Authorization: `Bearer ${localStorage.getItem("access_token") || ""}`,
+  } });
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    throw new Error(typeof data?.detail === "string" ? data.detail : "Dashboard unavailable.");
+  }
   return validateDashboard(await response.json());
 }
 
@@ -26,7 +33,7 @@ export function selectDashboard(data, { department = "all", start = "", end = ""
     records,
     totals: Object.fromEntries(data.measures.map(measure => [measure.id, records.filter(row => row.measureId === measure.id).reduce((sum, row) => sum + row.value, 0)])),
     departments: data.departments.filter(item => records.some(row => row.departmentId === item.id)),
-    stories: data.stories.filter(row => row.approved === true && matches(row)),
+    stories: data.stories.filter(matches),
   };
 }
 

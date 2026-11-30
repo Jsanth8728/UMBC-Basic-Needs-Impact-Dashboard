@@ -1,12 +1,10 @@
-import { read, utils, write } from "xlsx";
+import { utils, write } from "xlsx";
+import { readSpreadsheet } from "./spreadsheetReader.js";
 
 export function convertSpreadsheet(buffer, sourceExtension, format) {
   if (!["csv", "xlsx"].includes(format)) throw new Error("Choose CSV or Excel.");
-  const input = sourceExtension === "csv"
-    ? new TextDecoder("utf-8", { fatal: true }).decode(buffer)
-    : new Uint8Array(buffer);
   // Export the complete workbook, rather than the truncated preview.
-  const workbook = read(input, { type: sourceExtension === "csv" ? "string" : "array", raw: true, cellHTML: false, cellFormula: false });
+  const workbook = readSpreadsheet(buffer, sourceExtension);
   if (!workbook.SheetNames.length) throw new Error("No sheets available to export.");
   if (format === "csv") {
     const csv = utils.sheet_to_csv(workbook.Sheets[workbook.SheetNames[0]]);
