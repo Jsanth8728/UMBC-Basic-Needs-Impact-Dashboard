@@ -42,9 +42,7 @@ def admin_permissions():
         "import_data",
         "export_data",
         "add_accounts",
-        "remove_accounts",
         "change_accounts",
-        "change_roles"
     ]
 
 
