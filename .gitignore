@@ -1,0 +1,33 @@
+# Test directories and test files
+tests/
+test/
+__tests__/
+test_*.py
+*_test.py
+*.test.*
+*.spec.*
+
+# Test caches and coverage reports
+.pytest_cache/
+.coverage
+.coverage.*
+coverage/
+htmlcov/
+test-results/
+playwright-report/
+__pycache__/
+Front End/node_modules/.vite/
+
+# Keep import/export regression coverage in source control.
+!backend/tests/
+!backend/tests/test_file_transfer.py
+!backend/tests/test_login_column_order.py
+!backend/tests/test_dashboard.py
+!backend/tests/test_student_stories.py
+!backend/tests/fixtures/
+!backend/tests/fixtures/transfer.xls
+!Front End/tests/
+!Front End/tests/spreadsheetTransfer.test.js
+!Front End/tests/loginRequest.test.js
+!Front End/tests/dashboardData.test.js
+!Front End/tests/studentStoriesRender.test.js

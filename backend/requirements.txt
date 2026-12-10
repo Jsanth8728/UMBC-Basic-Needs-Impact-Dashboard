@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+psycopg[binary]
+openpyxl
+xlrd
+python-multipart
+PyJWT
+psycopg2-binary
