@@ -32,6 +32,40 @@ values are rejected before upload. Duplicate monthly metrics or event IDs within
 a workbook are rejected. Event rows are summed into monthly totals within a file.
 Event attendance and service visits remain separate measures.
 
+### Complete UMBC sample CSVs
+
+The four `demo-data/umbc_sample_*_2026.csv` files can be imported together:
+
+| File | Months | Monthly rows | Student stories |
+| --- | --- | ---: | ---: |
+| `umbc_sample_winter_2026.csv` | January–March 2026 | 24 | 8 |
+| `umbc_sample_spring_2026.csv` | April–June 2026 | 24 | 8 |
+| `umbc_sample_summer_2026.csv` | July–August 2026 | 16 | 8 |
+| `umbc_sample_fall_2026.csv` | September–November 2026 | 24 | 8 |
+
+Each file includes `report_month`, `department`, all six supported metric
+columns above, and `student_name`, `story_date`, `quote`, and `notes`. Stories
+appear in the final month of each file, one per department. Other rows have
+blank story fields. Numeric zeroes represent explicitly reported zero activity.
+Counts are whole numbers, food is in pounds, time is in hours, and grants are
+in USD. `notes` is preserved in the source file but is not a dashboard metric.
+`event_id`, `event_date`, and `event_name` belong to the alternative event-row
+format demonstrated by `community_events.csv`; these files use monthly totals.
+
+All values and student stories are fictional demonstration data, not UMBC
+operational statistics or real testimonials. Here, `department` identifies the
+student's academic affiliation for comparison, not the unit delivering services.
+These samples do not assert that the academic departments operate basic-needs
+programs. Months do not overlap across the four files.
+
+The eight department names were verified on December 9, 2026 against
+[UMBC's Department Chairs and Program Directors listing](https://facultyaffairs.umbc.edu/academic-leaders/):
+Computer Science and Electrical Engineering; Information Systems; Mechanical
+Engineering; Chemistry and Biochemistry; Mathematics and Statistics; Economics;
+Psychology; and Sociology, Anthropology, and Public Health. Spelling is consistent
+across all four files. The older demo files and intentionally invalid CSVs are
+retained as existing examples.
+
 Newest upload wins per exact department name, month, and metric across files;
 filename ascending breaks timestamp ties. Older files can still supply other
 months or metrics. Event files must contain a complete monthly snapshot for each
@@ -77,10 +111,13 @@ including departments with stories and no numeric metrics.
 ## Response contract
 
 The department comparison section uses the global month range and its own
-department toggle buttons; the Overview department selector applies to the
+department checkboxes; the Overview department selector applies to the
 overview cards and charts. Only measures reported by two or more departments
 in at least one common month are offered for comparison. Each department has
-its own overlaid line and can be toggled in the legend. The expandable table
+its own overlaid line and can be selected in the checklist beside the graph.
+No departments are selected initially. Selecting one department shows its line;
+checking additional departments adds their lines. The checklist scrolls vertically
+and appears above the graph on narrow screens. The expandable table
 shows exact values, including explicit zeroes and unreported values.
 
 Shared measure IDs must represent identical definitions, units, and reporting

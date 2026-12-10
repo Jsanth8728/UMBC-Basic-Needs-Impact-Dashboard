@@ -16,11 +16,12 @@
 
 
 .dashboard-error { color: #a51a20; padding: 0 0 18px; font-size: 13px; }
-.dashboard-stats { display: grid; grid-template-columns: repeat(auto-fit,minmax(200px,1fr)); gap: 16px; margin-bottom: 24px; }
-.dashboard-stat { display: flex; flex-direction: column; border: 1px solid #e0e0e0; border-radius: 7px; background: #fff; padding: 22px; border-top: 3px solid #fdb515; }
+.dashboard-stats { display: flex; gap: 16px; margin-bottom: 24px; max-width: 100%; overflow-x: auto; padding-bottom: 12px; scroll-snap-type: x proximity; }
+.dashboard-stat { flex: 0 0 250px; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; border: 1px solid #e0e0e0; border-radius: 7px; background: #fff; padding: 22px; border-top: 3px solid #fdb515; scroll-snap-align: start; }
+.dashboard-stats:focus-visible, .dashboard-departments:focus-visible { outline: 3px solid #a67a05; outline-offset: -3px; }
 .stat-label { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #636466; align-items: center; }
 
-.dashboard-stat > strong { margin: 20px 0 10px; font-size: clamp(28px, 2.8vw, 36px); font-weight: 700; letter-spacing: -1.2px; font-variant-numeric: tabular-nums; }
+.dashboard-stat > strong { margin: 20px 0 10px; font-size: clamp(28px, 2.8vw, 36px); font-weight: 700; letter-spacing: -1.2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .dark-stat { background: #000; border-color: #000; border-top-color: #fdb515; color: white; }
 
@@ -39,11 +40,11 @@
 
 .dashboard-empty { min-height: 260px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 14px; color: #636466; font-size: 13px; background: repeating-linear-gradient(0deg,transparent,transparent 54px,#f1f1f1 55px); margin: 0 24px 20px; }
 .empty-chart-icon { color: #a67a05; font-size: 36px; }
-.dashboard-departments { padding: 6px 24px 24px; }
+.dashboard-departments { height: 320px; box-sizing: border-box; overflow-y: auto; scrollbar-gutter: stable; padding: 6px 24px 24px; }
 .department-row { margin-bottom: 26px; }
 .department-row:last-child { margin-bottom: 0; }
 .department-row > div:first-child { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; font-size: 12px; line-height: 1.5; }
-.department-row > div:first-child > span { display: flex; align-items: center; gap: 8px; }
+.department-row > div:first-child > span { display: flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
 .department-row strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .department-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
 .department-track { height: 7px; background: #f0f0f0; border-radius: 2px; overflow: hidden; }
@@ -62,7 +63,7 @@
 .stories-empty { font-size: 13px; color: #636466; padding: 24px 0; }
 
 .dashboard-sr-only { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
-@media(max-width:1000px) { .dashboard-stats { grid-template-columns: repeat(2,minmax(0,1fr)); }.dashboard-charts { grid-template-columns: 1fr; }.dashboard-filters { flex-wrap: wrap; }.dashboard-filters label:first-child { flex-basis: 100%; } }
+@media(max-width:1000px) { .dashboard-charts { grid-template-columns: 1fr; }.dashboard-filters { flex-wrap: wrap; }.dashboard-filters label:first-child { flex-basis: 100%; } }
 @media(max-width:600px) { .dashboard-heading { align-items: flex-start; flex-direction: column; }.dashboard-filters { gap: 14px; padding: 16px; }.dashboard-filters label { flex: 1; min-width: 0; }.dashboard-filters input { width: 100%; font-size: 12px; }.dashboard-filters select { width: 100%; min-width: 0; }.dashboard-stats { gap: 12px; }.dashboard-stat { padding: 16px; }.stat-label { font-size: 11px; }.dashboard-stat > strong { font-size: 26px; }.dashboard-panel-heading { padding: 20px 16px; }.impact-dashboard h2 { font-size: 16px; }.measure-control select { max-width: 140px; }.dashboard-stories { padding: 0 16px 16px; gap: 16px; }.dashboard-stories figure { padding: 18px; }.dashboard-stories blockquote { font-size: 16px; }.dashboard-trend { padding: 0 6px; } }
 
 .dark-stat .stat-label { color: #c7c8ca; }
